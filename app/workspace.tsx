@@ -182,6 +182,11 @@ function Projects({
   }
   const manager = (
     <div className="my-6">
+      {!owner && db && (
+        <p className="mb-2">
+          Guest mode · Projects are saved in this browser only.
+        </p>
+      )}
       <Account email={email} />
       {project && (
         <label className="block mt-4">

@@ -1,9 +1,15 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { db } from "./projects";
 export function Account({ email }: { email: string }) {
   const [address, setAddress] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [waiting, setWaiting] = useState(false);
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = window.setTimeout(() => setWaiting(false), 60000);
+    return () => window.clearTimeout(timer);
+  }, [waiting]);
   if (!db) return <p>Guest mode · Projects are saved in this browser only.</p>;
   if (email)
     return (
@@ -41,6 +47,7 @@ export function Account({ email }: { email: string }) {
       <form
         onSubmit={async (e) => {
           e.preventDefault();
+          if (busy || (!address && waiting)) return;
           const value = String(
             new FormData(e.currentTarget).get("value"),
           ).trim();
@@ -53,7 +60,8 @@ export function Account({ email }: { email: string }) {
                 token: value,
                 type: "email",
               });
-              if (result.error || !result.data.session) throw Error();
+              if (result.error) throw result.error;
+              if (!result.data.session) throw Error();
             } else {
               const result = await db!.auth.signInWithOtp({
                 email: value,
@@ -62,10 +70,25 @@ export function Account({ email }: { email: string }) {
                     .href,
                 },
               });
-              if (result.error) throw Error();
+              if (result.error) throw result.error;
+              setWaiting(true);
               setAddress(value);
             }
-          } catch {
+          } catch (err) {
+            if (
+              err &&
+              typeof err === "object" &&
+              "status" in err &&
+              err.status === 429
+            ) {
+              setWaiting(true);
+              setError(
+                address
+                  ? "Too many attempts. Please wait before verifying again."
+                  : "Too many requests. Check your inbox and spam for the latest sign-in email before trying again later.",
+              );
+              return;
+            }
             setError(
               address
                 ? "Check your code or request a new one."
@@ -92,8 +115,17 @@ export function Account({ email }: { email: string }) {
             autoComplete={address ? "one-time-code" : "email"}
           />
         </label>
-        <button disabled={busy} className="btn">
-          {address ? "Verify code" : "Send sign-in email"}
+        <button
+          disabled={busy || (!address && waiting)}
+          className="btn disabled:opacity-60"
+        >
+          {address
+            ? "Verify code"
+            : waiting
+              ? "Please wait before resending"
+              : busy
+                ? "Sending…"
+                : "Send sign-in email"}
         </button>
         {address && (
           <button
