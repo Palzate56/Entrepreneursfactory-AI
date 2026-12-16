@@ -35,8 +35,8 @@ export function Account({ email }: { email: string }) {
         Sign in or create an account
       </summary>
       <p>
-        Use an email code to access projects across devices. Guest projects stay
-        in this browser until you copy them.
+        Use your email to access projects across devices. Guest projects stay in
+        this browser until you copy them.
       </p>
       <form
         onSubmit={async (e) => {
@@ -55,7 +55,13 @@ export function Account({ email }: { email: string }) {
               });
               if (result.error || !result.data.session) throw Error();
             } else {
-              const result = await db!.auth.signInWithOtp({ email: value });
+              const result = await db!.auth.signInWithOtp({
+                email: value,
+                options: {
+                  emailRedirectTo: new URL("/dashboard", window.location.origin)
+                    .href,
+                },
+              });
               if (result.error) throw Error();
               setAddress(value);
             }
@@ -63,15 +69,21 @@ export function Account({ email }: { email: string }) {
             setError(
               address
                 ? "Check your code or request a new one."
-                : "Could not send a code. Check your email address and try again later.",
+                : "Could not send the email. Check your email address and try again later.",
             );
           } finally {
             setBusy(false);
           }
         }}
       >
+        {address && (
+          <p role="status" className="mb-4">
+            Check {address}. Open the sign-in link in your email. If you
+            received a code instead, enter it below.
+          </p>
+        )}
         <label>
-          {address ? "Enter the code sent to " + address : "Email"}
+          {address ? "Email code (if provided)" : "Email"}
           <input
             key={address}
             name="value"
@@ -81,7 +93,7 @@ export function Account({ email }: { email: string }) {
           />
         </label>
         <button disabled={busy} className="btn">
-          {address ? "Verify code" : "Send code"}
+          {address ? "Verify code" : "Send sign-in email"}
         </button>
         {address && (
           <button

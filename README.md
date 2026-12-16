@@ -29,10 +29,10 @@ Guest saves use localStorage (efai-projects-v2). The original efai-v1 record rem
 
 ### Optional Supabase accounts
 
-1. Use a dedicated Supabase project. Apply supabase/migrations/202612160001_projects.sql once via SQL Editor. This enables row-level security for authenticated owners and denies anonymous access.
-2. Enable email authentication and new signups. Include the one-time code {{ .Token }} in both the Magic Link and Confirm signup email templates. Configure SMTP and rate limits before external testing.
+1. Use a dedicated Supabase project. For a new database only, apply supabase/migrations/202612160001_projects.sql once via SQL Editor. This enables row-level security for authenticated owners and denies anonymous access.
+2. Enable email authentication and new signups. For default magic links, add the exact private preview URL ending in /dashboard to Authentication → URL Configuration → Redirect URLs. Use an authenticated browser for that preview. For manual codes instead, include the one-time code {{ .Token }} in both the Magic Link and Confirm signup email templates. Configure SMTP and rate limits before external testing.
 3. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY (sb_publishable_ prefix) in .env.local and in any intended hosting environment before building. Never use a service role or secret key here. Restart or rebuild. Missing configuration leaves the app in guest mode.
-4. On Dashboard, sign in with an email code. Create a project or explicitly copy a guest project. Copies are independent. Save a worksheet and reload on another signed-in device. Verify a different account cannot access it. Sign out on shared devices. Refresh to see changes from other devices. A stale revision blocks overwrites.
+4. On Dashboard, sign in with an email link or code. Create a project or explicitly copy a guest project. Copies are independent. Save a worksheet and reload on another signed-in device. Verify a different account cannot access it. Sign out on shared devices. Refresh to see changes from other devices. A stale revision blocks overwrites.
 
 There are no payment flows or AI requests.
 
