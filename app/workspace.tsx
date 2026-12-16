@@ -1,5 +1,14 @@
 "use client";
-import { useSyncExternalStore, useState } from "react";
+import { useEffect, useState } from "react";
+import {
+  db,
+  guest,
+  loadProjects,
+  write,
+  type Project,
+  type Notes,
+} from "./projects";
+import { Account } from "./account";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -55,34 +64,6 @@ export function Header() {
     </header>
   );
 }
-type Notes = Record<string, string[]>;
-const storageKey = "efai-v1";
-function subscribe(cb: () => void) {
-  window.addEventListener("storage", cb);
-  return () => window.removeEventListener("storage", cb);
-}
-function read() {
-  try {
-    return localStorage.getItem(storageKey) || "{}";
-  } catch {
-    return "";
-  }
-}
-function parse(raw: string): Notes | null {
-  try {
-    const obj = JSON.parse(raw);
-    if (
-      obj &&
-      typeof obj === "object" &&
-      !Array.isArray(obj) &&
-      Object.values(obj).every(
-        (v) => Array.isArray(v) && v.every((x) => typeof x === "string"),
-      )
-    )
-      return obj;
-  } catch {}
-  return null;
-}
 export function Cards({ notes }: { notes?: Notes }) {
   return (
     <div className="cards">
@@ -114,15 +95,144 @@ export function Cards({ notes }: { notes?: Notes }) {
   );
 }
 export function Workspace({ section }: { section: string }) {
-  const raw = useSyncExternalStore(subscribe, read, () => null);
-  if (raw === null)
-    return <main className="wrap section">Loading workspace…</main>;
-  const notes = parse(raw);
-  if (!notes)
+  const [user, setUser] = useState<{ id: string; email: string } | null>(null);
+  useEffect(() => {
+    if (!db) {
+      queueMicrotask(() => setUser({ id: "", email: "" }));
+      return;
+    }
+    const { data } = db.auth.onAuthStateChange((_, session) =>
+      setUser({ id: session?.user.id || "", email: session?.user.email || "" }),
+    );
+    return () => data.subscription.unsubscribe();
+  }, []);
+  if (!user) return <main className="wrap section">Loading workspace…</main>;
+  return (
+    <Projects
+      key={user.id}
+      section={section}
+      owner={user.id}
+      email={user.email}
+    />
+  );
+}
+function Projects({
+  section,
+  owner,
+  email,
+}: {
+  section: string;
+  owner: string;
+  email: string;
+}) {
+  const [rows, setRows] = useState<Project[] | null>(null);
+  const [id, setId] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const selection = "ef-selected-" + owner;
+  function choose(value: string) {
+    setId(value);
+    try {
+      sessionStorage.setItem(selection, value);
+    } catch {}
+  }
+  useEffect(() => {
+    let active = true;
+    loadProjects(owner)
+      .then((data) => {
+        if (!active) return;
+        try {
+          setId(sessionStorage.getItem(selection) || "");
+        } catch {}
+        setRows(data);
+      })
+      .catch(() => {
+        if (active)
+          setError(
+            "Unable to load projects. Check your connection or storage and reload.",
+          );
+      });
+    return () => {
+      active = false;
+    };
+  }, [owner, selection]);
+  if (!rows)
     return (
       <main className="wrap section">
-        Saved work is unavailable. Check your browser’s storage settings and
-        reload.
+        {error || "Loading workspace…"}
+        {error && <Account email={email} />}
+      </main>
+    );
+  const project = rows.find((p) => p.id === id) || rows[0];
+  const notes = project?.notes || {};
+  async function add(data: Notes) {
+    setBusy(true);
+    setError("");
+    try {
+      const row = await write(owner, data);
+      setRows((old) => [...(old || []), row]);
+      choose(row.id);
+    } catch {
+      setError(
+        "Could not create this project. Check your connection and browser storage.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  const manager = (
+    <div className="my-6">
+      <Account email={email} />
+      {project && (
+        <label className="block mt-4">
+          Current project
+          <select
+            className="block w-full max-w-md border border-gray-300 rounded-lg p-3 mt-2"
+            value={project.id}
+            onChange={(e) => choose(e.target.value)}
+          >
+            {rows.map((r, i) => (
+              <option key={r.id} value={r.id}>
+                {i + 1}. {r.notes.settings?.[1] || "My business"}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <details open={!project} className="mt-4">
+        <summary className="cursor-pointer font-semibold text-violet-700">
+          + New project
+        </summary>
+        <form
+          className="max-w-md"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const form = e.currentTarget;
+            const name = String(new FormData(form).get("name")).trim();
+            if (name) {
+              void add({ settings: ["", name] });
+              form.reset();
+            }
+          }}
+        >
+          <label>
+            Business name
+            <input name="name" maxLength={60} required pattern={".*\\S.*"} />
+          </label>
+          <button disabled={busy} className="btn">
+            Create project
+          </button>
+        </form>
+      </details>
+      {owner && <ImportGuest add={add} busy={busy} />}
+      <span role="alert">{error}</span>
+    </div>
+  );
+  if (!project)
+    return (
+      <main className="wrap section editor">
+        <h2>Start your first project</h2>
+        {manager}
       </main>
     );
   if (section === "dashboard") {
@@ -143,6 +253,7 @@ export function Workspace({ section }: { section: string }) {
           {notes.settings?.[1] || "Your business"} · {done.length} of 6
           worksheets complete
         </p>
+        {manager}
         <progress
           value={done.length}
           max={6}
@@ -157,9 +268,34 @@ export function Workspace({ section }: { section: string }) {
       </main>
     );
   }
-  return <Editor section={section} notes={notes} />;
+  return (
+    <Editor
+      key={project.id}
+      section={section}
+      notes={notes}
+      cloud={!!owner}
+      save={async (values) => {
+        const row = await write(
+          owner,
+          { ...notes, [section]: values },
+          project,
+        );
+        setRows((old) => old!.map((p) => (p.id === row.id ? row : p)));
+      }}
+    />
+  );
 }
-function Editor({ section, notes }: { section: string; notes: Notes }) {
+function Editor({
+  section,
+  notes,
+  save,
+  cloud,
+}: {
+  cloud: boolean;
+  save: (v: string[]) => Promise<void>;
+  section: string;
+  notes: Notes;
+}) {
   const tool = tools.find((t) => t.slug === section);
   const fields = tool?.questions || ["Your first name", "Business name"];
   const [status, setStatus] = useState("");
@@ -177,26 +313,28 @@ function Editor({ section, notes }: { section: string; notes: Notes }) {
       <form
         className="panel"
         onChange={() => setStatus("Unsaved changes")}
-        onSubmit={(event) => {
+        onSubmit={async (event) => {
           event.preventDefault();
           const data = new FormData(event.currentTarget);
-          const latest = parse(read());
-          if (latest)
-            try {
-              latest[section] = fields.map((_, idx) =>
-                String(data.get(String(idx))).trim(),
-              );
-              localStorage.setItem(storageKey, JSON.stringify(latest));
-              window.dispatchEvent(new Event("storage"));
-              setStatus("Saved in this browser");
-              return;
-            } catch {}
-          setStatus("Could not save. Check browser storage.");
+          setStatus("Saving…");
+          try {
+            await save(
+              fields.map((_, idx) => String(data.get(String(idx))).trim()),
+            );
+            setStatus(
+              cloud ? "Saved to your account" : "Saved in this browser",
+            );
+          } catch {
+            setStatus(
+              "Could not save. Copy your answers before reloading to check for newer changes.",
+            );
+          }
         }}
       >
         {fields.map((field, idx) => {
           const props = {
             name: String(idx),
+            disabled: status === "Saving…",
             defaultValue: notes[section]?.[idx] || "",
           };
           return (
@@ -211,14 +349,60 @@ function Editor({ section, notes }: { section: string; notes: Notes }) {
           );
         })}
         <div className="flex items-center gap-4 flex-wrap">
-          <button className="btn">
+          <button disabled={status === "Saving…"} className="btn">
             <Save />
             {tool ? "Save worksheet" : "Save settings"}
           </button>
           <span role="status">{status}</span>
         </div>
       </form>
-      <p>Save before leaving. Your work stays in this browser only.</p>
+      <p>
+        {notes.settings?.[1] || "My business"} · Save before leaving.{" "}
+        {cloud
+          ? "Saves to your account."
+          : "Your work stays in this browser only."}
+      </p>
     </main>
+  );
+}
+function ImportGuest({
+  add,
+  busy,
+}: {
+  add: (data: Notes) => Promise<void>;
+  busy: boolean;
+}) {
+  const [items, setItems] = useState<Project[]>([]);
+  return (
+    <details
+      className="mt-3"
+      onToggle={(e) => {
+        if (e.currentTarget.open)
+          try {
+            setItems(guest().filter((p) => Object.keys(p.notes).length));
+          } catch {
+            setItems([]);
+          }
+      }}
+    >
+      <summary className="cursor-pointer">
+        Copy a guest project to my account
+      </summary>
+      <p>
+        {items.length
+          ? "Only copy your own projects. The original stays on this device."
+          : "No saved guest projects available."}
+      </p>
+      {items.map((p, i) => (
+        <button
+          key={p.id}
+          disabled={busy}
+          className="btn secondary mt-2"
+          onClick={() => add(p.notes)}
+        >
+          Copy {p.notes.settings?.[1] || "project " + (i + 1)}
+        </button>
+      ))}
+    </details>
   );
 }

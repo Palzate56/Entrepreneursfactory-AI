@@ -25,7 +25,16 @@ For a smoke test, save three answers in Idea Lab, reload, and verify the dashboa
 
 ## Storage and AI
 
-The explicit Save buttons write plain text to localStorage under efai-v1 on the current origin. Unsaved changes are lost on navigation. Clearing site data removes saved work. Anyone using the same browser profile can see it. Avoid sensitive information. There are no accounts, cloud backups, payment flows or AI requests.
+Guest saves use localStorage (efai-projects-v2). The original efai-v1 record remains intact and is read until the first new save. Guest projects are visible to anyone using this browser profile and disappear when site data is cleared. Save before navigation. Switch projects on the dashboard. Settings apply per project.
+
+### Optional Supabase accounts
+
+1. Use a dedicated Supabase project. Apply supabase/migrations/202612160001_projects.sql once via SQL Editor. This enables row-level security for authenticated owners and denies anonymous access.
+2. Enable email authentication and new signups. Include the one-time code {{ .Token }} in both the Magic Link and Confirm signup email templates. Configure SMTP and rate limits before external testing.
+3. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY (sb_publishable_ prefix) in .env.local and in any intended hosting environment before building. Never use a service role or secret key here. Restart or rebuild. Missing configuration leaves the app in guest mode.
+4. On Dashboard, sign in with an email code. Create a project or explicitly copy a guest project. Copies are independent. Save a worksheet and reload on another signed-in device. Verify a different account cannot access it. Sign out on shared devices. Refresh to see changes from other devices. A stale revision blocks overwrites.
+
+There are no payment flows or AI requests.
 
 The lazy client factory in lib/openai.ts imports server-only. When adding AI features, copy .env.example to .env.local and set OPENAI_API_KEY locally. Never commit credentials or use a NEXT_PUBLIC_ prefix. Call getOpenAI only from server code. Before enabling requests, implement authentication, server input validation, per-user usage limits, cost controls and redacted error handling. Review data sharing with users before sending worksheet content.
 
