@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import {
   db,
   guest,
+  deleteProject,
   loadProjects,
   write,
   type Project,
@@ -172,9 +173,11 @@ function Projects({
       const row = await write(owner, data);
       setRows((old) => [...(old || []), row]);
       choose(row.id);
-    } catch {
+    } catch (err) {
       setError(
-        "Could not create this project. Check your connection and browser storage.",
+        err && typeof err === "object" && "code" in err && err.code === "P0050"
+          ? "Your account has reached the 50-project limit."
+          : "Could not create this project. Check your connection and browser storage.",
       );
     } finally {
       setBusy(false);
@@ -193,6 +196,7 @@ function Projects({
           Current project
           <select
             className="block w-full max-w-md border border-gray-300 rounded-lg p-3 mt-2"
+            disabled={busy}
             value={project.id}
             onChange={(e) => choose(e.target.value)}
           >
@@ -203,6 +207,38 @@ function Projects({
             ))}
           </select>
         </label>
+      )}
+      {project && (
+        <button
+          type="button"
+          className="mt-3 text-red-700 underline"
+          disabled={busy}
+          onClick={async () => {
+            const name = project.notes.settings?.[1] || "My business";
+            if (
+              !window.confirm(
+                `Permanently delete “${name}” and all its answers from ${owner ? "your account" : "this browser"}? This cannot be undone.`,
+              )
+            )
+              return;
+            setBusy(true);
+            setError("");
+            try {
+              await deleteProject(owner, project);
+              const remaining = rows.filter((row) => row.id !== project.id);
+              setRows(remaining);
+              choose(remaining[0]?.id || "");
+            } catch {
+              setError(
+                "Could not delete this project. Reload to check for newer changes.",
+              );
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          Delete current project
+        </button>
       )}
       <details open={!project} className="mt-4">
         <summary className="cursor-pointer font-semibold text-violet-700">
@@ -304,6 +340,39 @@ function Editor({
   const tool = tools.find((t) => t.slug === section);
   const fields = tool?.questions || ["Your first name", "Business name"];
   const [status, setStatus] = useState("");
+  const [dirty, setDirty] = useState(false);
+  useEffect(() => {
+    if (!dirty) return;
+    function warn(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      event.returnValue = true;
+    }
+    function checkLink(event: MouseEvent) {
+      if (
+        event.button ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
+      const link =
+        event.target instanceof Element && event.target.closest("a[href]");
+      if (
+        link &&
+        !window.confirm("Leave this page? Unsaved answers may be lost.")
+      ) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    }
+    window.addEventListener("beforeunload", warn);
+    document.addEventListener("click", checkLink, true);
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+      document.removeEventListener("click", checkLink, true);
+    };
+  }, [dirty]);
   const Icon = tool?.icon || Settings;
   return (
     <main className="wrap section editor">
@@ -317,15 +386,20 @@ function Editor({
       <p>{tool?.description || "Personalize your dashboard."}</p>
       <form
         className="panel"
-        onChange={() => setStatus("Unsaved changes")}
+        onChange={() => {
+          setDirty(true);
+          setStatus("Unsaved changes");
+        }}
         onSubmit={async (event) => {
           event.preventDefault();
           const data = new FormData(event.currentTarget);
+          setDirty(true);
           setStatus("Saving…");
           try {
             await save(
               fields.map((_, idx) => String(data.get(String(idx))).trim()),
             );
+            setDirty(false);
             setStatus(
               cloud ? "Saved to your account" : "Saved in this browser",
             );

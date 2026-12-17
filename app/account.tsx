@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { db } from "./projects";
+const support = process.env.NEXT_PUBLIC_ACCOUNT_SUPPORT_EMAIL;
 export function Account({ email }: { email: string }) {
   const [address, setAddress] = useState("");
   const [busy, setBusy] = useState(false);
@@ -32,6 +33,24 @@ export function Account({ email }: { email: string }) {
         >
           Sign out
         </button>
+        {support && (
+          <details>
+            <summary className="cursor-pointer">
+              Request account deletion
+            </summary>
+            <p>
+              Email support from your registered address. After verification,
+              deleting your account also removes all cloud projects. Guest
+              projects remain on this device.
+            </p>
+            <a
+              className="underline"
+              href={`mailto:${support}?subject=Account%20deletion%20request`}
+            >
+              {support}
+            </a>
+          </details>
+        )}
         <span role="alert">{error}</span>
       </div>
     );

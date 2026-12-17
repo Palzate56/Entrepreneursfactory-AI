@@ -30,24 +30,48 @@ export function guest(): Project[] {
           },
         ]
       : JSON.parse(saved);
-  if (
-    !Array.isArray(rows) ||
-    !rows.length ||
-    !rows.every((r) => valid(r.notes))
-  )
-    throw Error();
+  if (!Array.isArray(rows) || !rows.every((r) => valid(r.notes))) throw Error();
   return rows;
 }
 const columns = "id,notes,revision";
 export async function loadProjects(owner: string) {
   if (!owner) return guest();
-  const { data, error } = await db!
-    .from("ef_projects")
-    .select(columns)
-    .eq("owner_id", owner)
-    .order("created_at");
-  if (error || !data.every((r) => valid(r.notes))) throw Error();
-  return data as Project[];
+  const projects: Project[] = [];
+  const pageSize = 10;
+  while (true) {
+    const { data, error } = await db!
+      .from("ef_projects")
+      .select(columns)
+      .eq("owner_id", owner)
+      .order("created_at")
+      .order("id")
+      .range(projects.length, projects.length + pageSize - 1);
+    if (error || !data.every((r) => valid(r.notes))) throw Error();
+    projects.push(...data);
+    if (data.length < pageSize) return projects;
+  }
+}
+export async function deleteProject(owner: string, project: Project) {
+  if (owner) {
+    const { error } = await db!
+      .from("ef_projects")
+      .delete()
+      .eq("owner_id", owner)
+      .eq("id", project.id)
+      .eq("revision", project.revision)
+      .select("id")
+      .single();
+    if (error) throw error;
+    return;
+  }
+  const rows = guest();
+  const index = rows.findIndex(
+    (p) => p.id === project.id && p.revision === project.revision,
+  );
+  if (index < 0) throw Error();
+  rows.splice(index, 1);
+  localStorage.setItem(storage, JSON.stringify(rows));
+  if (project.id === "original") localStorage.removeItem("efai-v1");
 }
 export async function write(
   owner: string,
