@@ -16,12 +16,30 @@ await db.exec(
     "utf8",
   ),
 );
+await db.exec(
+  fs.readFileSync("supabase/migrations/202612160003_coach_usage.sql", "utf8"),
+);
 const q = (s) => db.query(s);
 const denied = (s) => assert.rejects(q(s), { code: "42501" });
 await q("set role anon");
 await denied("select * from ef_projects");
+await denied("select public.ef_reserve_coaching()");
 await denied("insert into ef_projects(notes) values ('{}')");
 await db.exec(`set role authenticated;set test.uid='${a}'`);
+await denied("select * from ef_coach_usage");
+await denied("delete from ef_coach_usage");
+const reserve = async () =>
+  (await q("select public.ef_reserve_coaching() as ok")).rows[0].ok;
+for (let i = 0; i < 5; i++) assert.equal(await reserve(), true);
+assert.equal(await reserve(), false);
+await q(`set test.uid='${b}'`);
+assert.equal(await reserve(), true);
+await q("reset role");
+await q(
+  `update ef_coach_usage set usage_day=usage_day-1 where owner_id='${a}'`,
+);
+await db.exec(`set role authenticated;set test.uid='${a}'`);
+assert.equal(await reserve(), true);
 const row = (
   await q("insert into ef_projects(notes) values ('{}') returning *")
 ).rows[0];
@@ -74,4 +92,9 @@ assert.equal((await q("select * from ef_projects")).rows.length, 0);
 console.log(
   "Project policies, validation, quota, revisions and cascade passed",
 );
+assert.deepEqual(
+  (await q("select owner_id,attempts from ef_coach_usage")).rows,
+  [{ owner_id: a, attempts: 1 }],
+);
+console.log("AI quota isolation, reset, access and deletion passed");
 await db.close();

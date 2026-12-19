@@ -9,6 +9,7 @@ import {
   type Project,
   type Notes,
 } from "./projects";
+import { Coach } from "./coach";
 import { Account } from "./account";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -314,6 +315,7 @@ function Projects({
       key={project.id}
       section={section}
       notes={notes}
+      project={project}
       cloud={!!owner}
       save={async (values) => {
         const row = await write(
@@ -327,11 +329,13 @@ function Projects({
   );
 }
 function Editor({
+  project,
   section,
   notes,
   save,
   cloud,
 }: {
+  project: Project;
   cloud: boolean;
   save: (v: string[]) => Promise<void>;
   section: string;
@@ -435,6 +439,14 @@ function Editor({
           <span role="status">{status}</span>
         </div>
       </form>
+      {tool &&
+        cloud &&
+        process.env.NEXT_PUBLIC_SHOW_COACH === "true" &&
+        (dirty ? (
+          <p>Save your changes to request AI feedback.</p>
+        ) : (
+          <Coach key={project.revision} section={section} project={project} />
+        ))}
       <p>
         {notes.settings?.[1] || "My business"} · Save before leaving.{" "}
         {cloud

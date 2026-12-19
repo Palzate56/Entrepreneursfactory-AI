@@ -17,6 +17,7 @@ Open http://localhost:3000. No API key is needed. To verify a production build, 
 
 ```sh
 npm run lint
+npm test
 npm run build
 npm start
 ```
@@ -29,14 +30,20 @@ Guest saves use localStorage (efai-projects-v2). The original efai-v1 record rem
 
 ### Optional Supabase accounts
 
-1. Use a dedicated Supabase project. For a new database, apply both files in supabase/migrations once in filename order. For an existing database, check migration history and schema first and apply only missing migrations after a backup. This enables row-level security for authenticated owners and denies anonymous access.
+1. Use a dedicated Supabase project. For a new database, apply the projects and project_limits files in supabase/migrations once in filename order. For an existing database, check migration history and schema first and apply only missing migrations after a backup. This enables row-level security for authenticated owners and denies anonymous access.
 2. Enable email authentication and new signups. For default magic links, add the exact private preview URL ending in /dashboard to Authentication → URL Configuration → Redirect URLs. Use an authenticated browser for that preview. For manual codes instead, include the one-time code {{ .Token }} in both the Magic Link and Confirm signup email templates. Configure SMTP and rate limits before external testing.
 3. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY (sb_publishable_ prefix) in .env.local and in any intended hosting environment before building. Never use a service role or secret key here. Restart or rebuild. Missing configuration leaves the app in guest mode.
 4. On Dashboard, sign in with an email link or code. Create a project or explicitly copy a guest project. Copies are independent. Save a worksheet and reload on another signed-in device. Verify a different account cannot access it. Sign out on shared devices. Refresh to see changes from other devices. A stale revision blocks overwrites.
 
-There are no payment flows or AI requests.
+### Private AI coaching
 
-The lazy client factory in lib/openai.ts imports server-only. When adding AI features, copy .env.example to .env.local and set OPENAI_API_KEY locally. Never commit credentials or use a NEXT_PUBLIC_ prefix. Call getOpenAI only from server code. Before enabling requests, implement authentication, server input validation, per-user usage limits, cost controls and redacted error handling. Review data sharing with users before sending worksheet content.
+AI is off by default. Ordinary worksheet saves never call OpenAI. When enabled, invited users can request feedback on one saved worksheet. Only its three questions and answers plus coaching instructions go to OpenAI. Feedback disappears on editing or leaving. The Responses API uses store=false, which does not guarantee zero provider retention. Review provider data handling and inform testers before enabling this feature.
+
+1. Run npm test on Node 24. Tests simulate Supabase and OpenAI HTTP responses and use an in-memory PostgreSQL database. They require no secrets or paid requests.
+2. Before a live pilot, confirm the environment is private, reconcile existing migrations by schema and name, back up the database and apply the coach_usage migration once after the project migrations. Verify account isolation with two test accounts. The quota table stores only a user ID, UTC date and count, and cascades on account deletion.
+3. For an authorized pilot only, set AI_BETA_USER_IDS to a comma-separated list of up to ten confirmed Supabase user UUIDs. Set OPENAI_API_KEY only in the server secret store. Set AI_COACH_ENABLED=true on the server and NEXT_PUBLIC_SHOW_COACH=true at build time. Rebuild in the protected environment. Never expose the key or allowlist to the client.
+4. Save three answers, request feedback, verify a non-invited user is blocked and confirm stale saves cannot be reviewed. The server checks the bearer token and uses the caller's database permissions. It accepts up to 6,000 total answer characters and limits gpt-4.1-mini to 450 output tokens. Each account has five attempts per UTC day across all worksheets. Provider failures count. Automatic provider retries are off.
+5. Review model access and pricing, configure spending alerts and monitor usage. Request limits do not guarantee a dollar cap. Disable AI_COACH_ENABLED and restart the server to stop new requests. Hiding the button alone does not disable the endpoint.
 
 ## Vercel deployment when authorized
 

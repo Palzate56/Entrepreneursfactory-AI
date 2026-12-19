@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "test": "node tests/projects.mjs"
+    "test": "node tests/projects.mjs && node tests/coach.mjs"
   },
   "repository": {
     "type": "git",
