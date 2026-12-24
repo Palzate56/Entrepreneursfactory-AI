@@ -1,4 +1,6 @@
 "use client";
+import { useSpanish, LanguagePicker } from "./language";
+
 import { useWorksheetSave } from "./use-worksheet-save";
 import { BusinessPlan } from "./business-plan";
 import { updateAnswers, feedbackKey, packFeedback } from "./feedback";
@@ -30,8 +32,9 @@ import {
   AlertCircle,
   Clock,
 } from "lucide-react";
-import { tools } from "./tools";
+import { tools as englishTools, spanishTools } from "./tools";
 export function Header() {
+  const es = useSpanish();
   const path = usePathname();
   const [open, toggle] = useState(false);
   return (
@@ -43,8 +46,8 @@ export function Header() {
         </Link>
         <nav className={open ? "show" : ""}>
           {[
-            ["/", "Home"],
-            ["/#tools", "Tools"],
+            ["/", es ? "Inicio" : "Home"],
+            ["/#tools", es ? "Herramientas" : "Tools"],
             ["/settings", "Settings"],
           ].map(([href, title]) => (
             <Link
@@ -56,14 +59,15 @@ export function Header() {
               {title}
             </Link>
           ))}
+          <LanguagePicker />
         </nav>
         <Link className="btn" href="/dashboard" onClick={() => toggle(false)}>
           <LayoutDashboard />
-          Dashboard
+          {es ? "Panel" : "Dashboard"}
         </Link>
         <button
           className="mobile"
-          aria-label="Toggle navigation"
+          aria-label={es ? "Abrir o cerrar menú" : "Toggle navigation"}
           aria-expanded={open}
           onClick={() => toggle(!open)}
         >
@@ -74,6 +78,8 @@ export function Header() {
   );
 }
 export function Cards({ notes }: { notes?: Notes }) {
+  const es = useSpanish();
+  const tools = es ? spanishTools : englishTools;
   return (
     <div className="cards">
       {tools.map(({ slug, title, icon: Icon, color, description }) => {
@@ -91,10 +97,14 @@ export function Cards({ notes }: { notes?: Notes }) {
             {notes && (
               <b>
                 {count === 3
-                  ? "Complete"
+                  ? es
+                    ? "Completa"
+                    : "Complete"
                   : count
-                    ? count + " of 3 answered"
-                    : "Start worksheet"}
+                    ? count + (es ? " de 3 respuestas" : " of 3 answered")
+                    : es
+                      ? "Comenzar ficha"
+                      : "Start worksheet"}
               </b>
             )}
           </Link>
@@ -104,6 +114,7 @@ export function Cards({ notes }: { notes?: Notes }) {
   );
 }
 export function Workspace({ section }: { section: string }) {
+  const es = useSpanish();
   const [user, setUser] = useState<{ id: string; email: string } | null>(null);
   useEffect(() => {
     if (!db) {
@@ -115,7 +126,12 @@ export function Workspace({ section }: { section: string }) {
     );
     return () => data.subscription.unsubscribe();
   }, []);
-  if (!user) return <main className="wrap section">Loading workspace…</main>;
+  if (!user)
+    return (
+      <main className="wrap section">
+        {es ? "Cargando…" : es ? "Cargando…" : "Loading workspace…"}
+      </main>
+    );
   return (
     <Projects
       key={user.id}
@@ -134,6 +150,8 @@ function Projects({
   owner: string;
   email: string;
 }) {
+  const es = useSpanish();
+  const tools = es ? spanishTools : englishTools;
   const [rows, setRows] = useState<Project[] | null>(null);
   const [id, setId] = useState("");
   const [error, setError] = useState("");
@@ -168,7 +186,7 @@ function Projects({
   if (!rows)
     return (
       <main className="wrap section">
-        {error || "Loading workspace…"}
+        {error || (es ? "Cargando…" : "Loading workspace…")}
         {error && <Account email={email} />}
       </main>
     );
@@ -195,13 +213,15 @@ function Projects({
     <div className="my-6">
       {!owner && db && (
         <p className="mb-2">
-          Guest mode · Projects are saved in this browser only.
+          {es
+            ? "Modo invitado · Los proyectos se guardan solo en este navegador."
+            : "Guest mode · Projects are saved in this browser only."}
         </p>
       )}
       <Account email={email} />
       {project && (
         <label className="block mt-4">
-          Current project
+          {es ? "Proyecto actual" : "Current project"}
           <select
             className="block w-full max-w-md border border-gray-300 rounded-lg p-3 mt-2"
             disabled={busy}
@@ -210,7 +230,8 @@ function Projects({
           >
             {rows.map((r, i) => (
               <option key={r.id} value={r.id}>
-                {i + 1}. {r.notes.settings?.[1] || "My business"}
+                {i + 1}.{" "}
+                {r.notes.settings?.[1] || (es ? "Mi negocio" : "My business")}
               </option>
             ))}
           </select>
@@ -222,10 +243,14 @@ function Projects({
           className="mt-3 text-red-700 underline"
           disabled={busy}
           onClick={async () => {
-            const name = project.notes.settings?.[1] || "My business";
+            const name =
+              project.notes.settings?.[1] ||
+              (es ? "Mi negocio" : "My business");
             if (
               !window.confirm(
-                `Permanently delete “${name}” and all its answers from ${owner ? "your account" : "this browser"}? This cannot be undone.`,
+                es
+                  ? `¿Quieres eliminar “${name}” y todas sus respuestas de ${owner ? "tu cuenta" : "este navegador"}? Esta acción es irreversible.`
+                  : `Permanently delete “${name}” and all its answers from ${owner ? "your account" : "this browser"}? This cannot be undone.`,
               )
             )
               return;
@@ -245,12 +270,12 @@ function Projects({
             }
           }}
         >
-          Delete current project
+          {es ? "Eliminar proyecto actual" : "Delete current project"}
         </button>
       )}
       <details open={!project} className="mt-4">
         <summary className="cursor-pointer font-semibold text-violet-700">
-          + New project
+          {es ? "+ Nuevo proyecto" : "+ New project"}
         </summary>
         <form
           className="max-w-md"
@@ -265,11 +290,15 @@ function Projects({
           }}
         >
           <label>
-            Business name
+            {es
+              ? "Nombre del negocio"
+              : es
+                ? "Nombre del negocio"
+                : "Business name"}
             <input name="name" maxLength={60} required pattern={".*\\S.*"} />
           </label>
           <button disabled={busy} className="btn">
-            Create project
+            {es ? "Crear proyecto" : "Create project"}
           </button>
         </form>
       </details>
@@ -280,7 +309,7 @@ function Projects({
   if (!project)
     return (
       <main className="wrap section editor">
-        <h2>Start your first project</h2>
+        <h2>{es ? "Crea tu primer proyecto" : "Start your first project"}</h2>
         {manager}
       </main>
     );
@@ -292,25 +321,29 @@ function Projects({
     return (
       <main className="wrap section">
         <div className="flex justify-between items-center">
-          <b>Dashboard</b>
-          <Link href="/settings" aria-label="Settings">
+          <b>{es ? "Panel" : "Dashboard"}</b>
+          <Link href="/settings" aria-label={es ? "Ajustes" : "Settings"}>
             <Settings />
           </Link>
         </div>
-        <h2>Welcome{notes.settings?.[0] ? ", " + notes.settings[0] : ""}!</h2>
+        <h2>
+          {es ? "¡Hola" : "Welcome"}
+          {notes.settings?.[0] ? ", " + notes.settings[0] : ""}!
+        </h2>
         <p>
-          {notes.settings?.[1] || "Your business"} · {done.length} of 6
-          worksheets complete
+          {notes.settings?.[1] || (es ? "Tu negocio" : "Your business")} ·{" "}
+          {done.length}{" "}
+          {es ? "de 6 fichas completas" : "of 6 worksheets complete"}
         </p>
         {manager}
         <progress
           value={done.length}
           max={6}
-          aria-label="Completed worksheets"
+          aria-label={es ? "Fichas completas" : "Completed worksheets"}
         />
         {next && (
           <Link className="btn" href={"/" + next.slug}>
-            Next up · {next.title}
+            {es ? "Siguiente ·" : "Next up ·"} {next.title}
           </Link>
         )}
         <BusinessPlan key={project.id} notes={notes} />
@@ -370,8 +403,13 @@ function Editor({
   section: string;
   notes: Notes;
 }) {
+  const es = useSpanish();
+  const tools = es ? spanishTools : englishTools;
   const tool = tools.find((t) => t.slug === section);
-  const fields = tool?.questions || ["Your first name", "Business name"];
+  const fields = tool?.questions || [
+    es ? "Tu nombre" : "Your first name",
+    es ? "Nombre del negocio" : "Business name",
+  ];
   const [reviewing, setReviewing] = useState(false);
   const { phase, dirty, change, draft, submit, setComposing } =
     useWorksheetSave(
@@ -390,16 +428,22 @@ function Editor({
         ? CheckCircle2
         : Clock;
   const message = {
-    idle: "Autosave on",
-    dirty: "Unsaved changes",
-    saving: "Saving…",
+    idle: es ? "Guardado automático activo" : "Autosave on",
+    dirty: es ? "Cambios sin guardar" : "Unsaved changes",
+    saving: es ? "Guardando…" : "Saving…",
     saved: cloud
-      ? "Saved successfully to your account"
-      : "Saved successfully in this browser",
-    failed:
-      "Save failed. Check your connection or browser storage and try again.",
-    conflict:
-      "Save failed. This project changed or was deleted. Copy your answers before reloading.",
+      ? es
+        ? "Guardado en tu cuenta"
+        : "Saved successfully to your account"
+      : es
+        ? "Guardado en este navegador"
+        : "Saved successfully in this browser",
+    failed: es
+      ? "No se pudo guardar. Revisa la conexión o el almacenamiento del navegador e inténtalo de nuevo."
+      : "Save failed. Check your connection or browser storage and try again.",
+    conflict: es
+      ? "No se pudo guardar. El proyecto cambió o se eliminó. Copia tus respuestas antes de recargar."
+      : "Save failed. This project changed or was deleted. Copy your answers before reloading.",
   }[phase];
   useEffect(() => {
     if (!dirty) return;
@@ -420,7 +464,11 @@ function Editor({
         event.target instanceof Element && event.target.closest("a[href]");
       if (
         link &&
-        !window.confirm("Leave this page? Unsaved answers may be lost.")
+        !window.confirm(
+          es
+            ? "¿Salir de la página? Podrías perder las respuestas sin guardar."
+            : "Leave this page? Unsaved answers may be lost.",
+        )
       ) {
         event.preventDefault();
         event.stopPropagation();
@@ -432,18 +480,21 @@ function Editor({
       window.removeEventListener("beforeunload", warn);
       document.removeEventListener("click", checkLink, true);
     };
-  }, [dirty]);
+  }, [dirty, es]);
   const Icon = tool?.icon || Settings;
   return (
     <main className="wrap section editor">
       <Link className="flex gap-2 items-center mb-7" href="/dashboard">
-        <ArrowLeft size={17} /> Dashboard
+        <ArrowLeft size={17} /> {es ? "Panel" : "Dashboard"}
       </Link>
       <i style={{ color: tool?.color || "#6941ec" }}>
         <Icon />
       </i>
       <h2>{tool?.title || "Settings"}</h2>
-      <p>{tool?.description || "Personalize your dashboard."}</p>
+      <p>
+        {tool?.description ||
+          (es ? "Personaliza tu panel." : "Personalize your dashboard.")}
+      </p>
       <form
         className="panel"
         onCompositionStart={() => setComposing(true)}
@@ -463,7 +514,7 @@ function Editor({
             ) => change(idx, event.target.value),
           };
           return (
-            <label key={field}>
+            <label key={idx}>
               {field}
               {tool ? (
                 <textarea {...props} rows={3} maxLength={5000} />
@@ -481,12 +532,20 @@ function Editor({
           >
             <Save />
             {saving
-              ? "Saving…"
+              ? es
+                ? "Guardando…"
+                : "Saving…"
               : phase === "failed"
-                ? "Try again"
+                ? es
+                  ? "Reintentar"
+                  : "Try again"
                 : tool
-                  ? "Save worksheet"
-                  : "Save settings"}
+                  ? es
+                    ? "Guardar ficha"
+                    : "Save worksheet"
+                  : es
+                    ? "Guardar ajustes"
+                    : "Save settings"}
           </button>
           <div
             className="save-status"
@@ -504,9 +563,9 @@ function Editor({
               <strong>{message}</strong>
               {Number.isFinite(last) && (
                 <small>
-                  Last saved ·{" "}
+                  {es ? "Último guardado ·" : "Last saved ·"}{" "}
                   <time dateTime={new Date(last).toISOString()}>
-                    {new Date(last).toLocaleString()}
+                    {new Date(last).toLocaleString(es ? "es" : "en")}
                   </time>
                 </small>
               )}
@@ -525,11 +584,17 @@ function Editor({
         />
       )}
       <p>
-        {notes.settings?.[1] || "My business"} · Autosaves after you pause
-        typing.{" "}
+        {notes.settings?.[1] || (es ? "Mi negocio" : "My business")} ·{" "}
+        {es
+          ? "Se guarda automáticamente cuando dejas de escribir."
+          : "Autosaves after you pause typing."}{" "}
         {cloud
-          ? "Saves to your account."
-          : "Your work stays in this browser only."}
+          ? es
+            ? "Se guarda en tu cuenta."
+            : "Saves to your account."
+          : es
+            ? "Tu trabajo queda solo en este navegador."
+            : "Your work stays in this browser only."}
       </p>
     </main>
   );
@@ -541,6 +606,7 @@ function ImportGuest({
   add: (data: Notes) => Promise<void>;
   busy: boolean;
 }) {
+  const es = useSpanish();
   const [items, setItems] = useState<Project[]>([]);
   return (
     <details
@@ -555,12 +621,18 @@ function ImportGuest({
       }}
     >
       <summary className="cursor-pointer">
-        Copy a guest project to my account
+        {es
+          ? "Copiar un proyecto de invitado a mi cuenta"
+          : "Copy a guest project to my account"}
       </summary>
       <p>
         {items.length
-          ? "Only copy your own projects. The original stays on this device."
-          : "No saved guest projects available."}
+          ? es
+            ? "Copia solo tus proyectos. El original permanece en este dispositivo."
+            : "Only copy your own projects. The original stays on this device."
+          : es
+            ? "No hay proyectos de invitado guardados."
+            : "No saved guest projects available."}
       </p>
       {items.map((p, i) => (
         <button
@@ -569,7 +641,8 @@ function ImportGuest({
           className="btn secondary mt-2"
           onClick={() => add(p.notes)}
         >
-          Copy {p.notes.settings?.[1] || "project " + (i + 1)}
+          {es ? "Copiar " : "Copy "}
+          {p.notes.settings?.[1] || (es ? "proyecto " : "project ") + (i + 1)}
         </button>
       ))}
     </details>

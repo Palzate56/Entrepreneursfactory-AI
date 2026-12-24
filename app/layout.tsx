@@ -1,3 +1,4 @@
+import { LanguageProvider, Motto } from "./language";
 import "@fontsource-variable/inter";
 import "./globals.css";
 import { Header } from "./workspace";
@@ -10,14 +11,15 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <body>
-        <Header />
-        {children}
-        <footer>
-          <div className="wrap flex flex-wrap justify-between gap-3">
-            <strong>EntrepreneursFactory AI</strong> Imagine. Create. Build.
-            Grow.
-          </div>
-        </footer>
+        <LanguageProvider>
+          <Header />
+          {children}
+          <footer>
+            <div className="wrap flex flex-wrap justify-between gap-3">
+              <strong>EntrepreneursFactory AI</strong> <Motto />
+            </div>
+          </footer>
+        </LanguageProvider>
       </body>
     </html>
   );

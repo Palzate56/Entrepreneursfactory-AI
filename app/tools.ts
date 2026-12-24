@@ -86,3 +86,73 @@ export const tools = [
     ],
   },
 ];
+
+const spanish: Record<
+  string,
+  Pick<(typeof tools)[number], "title" | "description" | "questions">
+> = {
+  "idea-lab": {
+    title: "Laboratorio de ideas",
+    description:
+      "Convierte tus intereses y problemas cotidianos en ideas de negocio.",
+    questions: [
+      "¿Para qué suelen pedirte ayuda?",
+      "¿Qué dificultades tienen hoy esas personas?",
+      "¿Qué solución sencilla podrías probar esta semana?",
+    ],
+  },
+  "business-idea-lab": {
+    title: "Laboratorio de negocios",
+    description:
+      "Define tu clientela, valida la demanda y diseña tu modelo de negocio.",
+    questions: [
+      "¿Quién estaría más dispuesto a pagar por tu solución?",
+      "¿Cuánto cobrarías y cuánto te costaría ofrecerla?",
+      "¿Qué te convencería de que hay suficiente demanda?",
+    ],
+  },
+  "sales-academy": {
+    title: "Academia de ventas",
+    description:
+      "Practica tu presentación y aprende a convertir conversaciones en ventas.",
+    questions: [
+      "Empieza por escuchar. ¿Qué pregunta abierta te ayudaría a entender las necesidades del cliente?",
+      "Relaciona tu oferta con un resultado. ¿Cómo explicarías el beneficio en una frase?",
+      "Termina con un pequeño compromiso. ¿Qué próximo paso propondrías?",
+    ],
+  },
+  "brand-lab": {
+    title: "Laboratorio de marca",
+    description:
+      "Crea un nombre, una voz y una identidad visual que distingan tu marca.",
+    questions: [
+      "¿Qué nombres recordarían tus clientes?",
+      "Elige tres palabras que describan la personalidad de tu marca.",
+      "¿Qué colores e imágenes transmiten esa personalidad?",
+    ],
+  },
+  "marketing-lab": {
+    title: "Laboratorio de marketing",
+    description:
+      "Planifica campañas para llegar a tu público y hacer crecer tu negocio.",
+    questions: [
+      "¿Dónde pasa el tiempo tu público?",
+      "¿Qué mensaje compartirás y qué quieres que hagan quienes lo lean?",
+      "¿Cómo medirás el éxito al cabo de una semana?",
+    ],
+  },
+  "commerce-lab": {
+    title: "Laboratorio de comercio",
+    description:
+      "Organiza tu primera oferta y planifica cómo entregarla a tus clientes.",
+    questions: [
+      "¿Qué incluye tu primera oferta?",
+      "¿Dónde encontrarán tus clientes el producto y cómo harán su pedido?",
+      "¿Qué pasos seguirás para completar cada pedido?",
+    ],
+  },
+};
+export const spanishTools = tools.map((tool) => ({
+  ...tool,
+  ...spanish[tool.slug],
+}));

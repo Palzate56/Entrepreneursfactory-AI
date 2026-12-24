@@ -1,11 +1,13 @@
 "use client";
+import { useSpanish } from "./language";
+
 import { useRef, useState } from "react";
 import { Download, Printer, BookOpen } from "lucide-react";
-import { tools } from "./tools";
+import { tools as englishTools, spanishTools } from "./tools";
 import { readFeedback } from "./feedback";
 import type { Notes } from "./projects";
 
-const headings = [
+const enHeadings = [
   "The opportunity",
   "Customers & pricing",
   "Sales strategy",
@@ -14,19 +16,34 @@ const headings = [
   "Offer & delivery",
 ];
 function PlanPages({ notes, include }: { notes: Notes; include: boolean }) {
-  const name = notes.settings?.[1] || "My business";
+  const es = useSpanish();
+  const tools = es ? spanishTools : englishTools;
+  const headings = es
+    ? [
+        "La oportunidad",
+        "Clientes y precios",
+        "Estrategia de ventas",
+        "Identidad de marca",
+        "Estrategia de marketing",
+        "Oferta y entrega",
+      ]
+    : enHeadings;
+  const name = notes.settings?.[1] || (es ? "Mi negocio" : "My business");
   const complete = tools.filter((t) =>
     t.questions.every((_, i) => notes[t.slug]?.[i]?.trim()),
   ).length;
   return (
     <article className="ef-plan">
       <div className="mast">
-        ENTREPRENEURSFACTORY AI &nbsp; / &nbsp; BUSINESS PLAN
+        ENTREPRENEURSFACTORY AI &nbsp; / &nbsp;{" "}
+        {es ? "PLAN DE NEGOCIO" : "BUSINESS PLAN"}
       </div>
       <h1>{name}</h1>
       <p className="meta">
-        {new Date().toLocaleDateString()} · {complete} of {tools.length}{" "}
-        sections complete {complete < tools.length ? "· Working draft" : ""}
+        {new Date().toLocaleDateString(es ? "es" : "en")} · {complete}{" "}
+        {es ? "de" : "of"} {tools.length}{" "}
+        {es ? "secciones completas" : "sections complete"}{" "}
+        {complete < tools.length ? (es ? "· Borrador" : "· Working draft") : ""}
       </p>
       {tools.map(({ slug, questions }, i) => {
         const feedback = readFeedback(notes, slug);
@@ -38,13 +55,18 @@ function PlanPages({ notes, include }: { notes: Notes; include: boolean }) {
             {questions.map((q, j) => (
               <div className="answer" key={q}>
                 <h3>{q}</h3>
-                <p>{notes[slug]?.[j]?.trim() || <em>To be completed</em>}</p>
+                <p>
+                  {notes[slug]?.[j]?.trim() || (
+                    <em>{es ? "Pendiente" : "To be completed"}</em>
+                  )}
+                </p>
               </div>
             ))}
             {include && feedback && !feedback.stale && (
               <aside>
                 <strong>
-                  AI coaching · {new Date(feedback.date).toLocaleDateString()}
+                  {es ? "Asesoría de IA ·" : "AI coaching ·"}{" "}
+                  {new Date(feedback.date).toLocaleDateString(es ? "es" : "en")}
                 </strong>
                 <p>{feedback.text}</p>
               </aside>
@@ -53,8 +75,14 @@ function PlanPages({ notes, include }: { notes: Notes; include: boolean }) {
         );
       })}
       <div className="meta">
-        Prepared with EntrepreneursFactory AI{" "}
-        {include ? "· Verify AI suggestions before acting." : ""}
+        {es
+          ? "Creado con EntrepreneursFactory AI"
+          : "Prepared with EntrepreneursFactory AI"}{" "}
+        {include
+          ? es
+            ? "· Verifica las sugerencias de IA antes de actuar."
+            : "· Verify AI suggestions before acting."
+          : ""}
       </div>
     </article>
   );
@@ -76,6 +104,8 @@ const styles = `
 @media print{.ef-plan{padding:0;font-size:11pt}.ef-plan .answer,.ef-plan aside{break-inside:avoid}.ef-plan section+section{break-before:page}}
 `;
 export function BusinessPlan({ notes }: { notes: Notes }) {
+  const es = useSpanish();
+  const tools = es ? spanishTools : englishTools;
   const pane = useRef<HTMLDivElement>(null);
   const [include, setInclude] = useState(true);
   const current = tools.filter(
@@ -86,7 +116,7 @@ export function BusinessPlan({ notes }: { notes: Notes }) {
     const body = pane.current?.innerHTML;
     if (!body) return;
     // React escaped the text in the rendered preview. No scripts or remote assets.
-    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Business plan</title><style>${styles}</style></head><body>${body}</body></html>`;
+    const html = `<!doctype html><html lang="${es ? "es" : "en"}"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${es ? "Plan de negocio" : "Business plan"}</title><style>${styles}</style></head><body>${body}</body></html>`;
     const url = URL.createObjectURL(
       new Blob([html], { type: "text/html;charset=utf-8" }),
     );
@@ -102,13 +132,16 @@ export function BusinessPlan({ notes }: { notes: Notes }) {
     <details className="panel mt-6 mb-6 plan-box">
       <summary className="cursor-pointer font-semibold text-violet-800">
         <BookOpen className="inline mr-2" size={20} />
-        Business plan · Preview & download
+        {es
+          ? "Plan de negocio · Vista previa y descarga"
+          : "Business plan · Preview & download"}
       </summary>
       <style>{styles}</style>
       <div className="mt-4 space-y-3">
         <p>
-          All six worksheets in one document. Download a private copy for
-          offline reading or choose Save as PDF in the print window.
+          {es
+            ? "Las seis fichas en un documento. Descarga una copia privada para leer sin conexión o elige Guardar como PDF en la ventana de impresión."
+            : "All six worksheets in one document. Download a private copy for offline reading or choose Save as PDF in the print window."}
         </p>
         {current > 0 && (
           <label className="flex gap-2 items-center">
@@ -118,18 +151,27 @@ export function BusinessPlan({ notes }: { notes: Notes }) {
               checked={include}
               onChange={(e) => setInclude(e.target.checked)}
             />
-            Include current AI feedback ({current})
+            {es
+              ? "Incluir recomendaciones actuales de IA"
+              : "Include current AI feedback"}{" "}
+            ({current})
           </label>
         )}
-        {stale && <p>Feedback based on earlier answers is excluded.</p>}
+        {stale && (
+          <p>
+            {es
+              ? "Se excluyen las recomendaciones basadas en respuestas anteriores."
+              : "Feedback based on earlier answers is excluded."}
+          </p>
+        )}
         <div className="flex flex-wrap gap-3">
           <button className="btn" onClick={download}>
             <Download />
-            Download HTML
+            {es ? "Descargar HTML" : "Download HTML"}
           </button>
           <button className="btn secondary" onClick={() => window.print()}>
             <Printer />
-            Print / Save PDF
+            {es ? "Imprimir / Guardar PDF" : "Print / Save PDF"}
           </button>
         </div>
       </div>

@@ -1,4 +1,6 @@
 "use client";
+import { useSpanish } from "./language";
+
 import { useState } from "react";
 import { readFeedback } from "./feedback";
 import { Sparkles } from "lucide-react";
@@ -19,6 +21,7 @@ export function Coach({
   onFeedback: (message: string, date: string, revision: string) => void;
   section: string;
 }) {
+  const es = useSpanish();
   const saved = readFeedback(project.notes, section);
   const enabled = process.env.NEXT_PUBLIC_SHOW_COACH === "true";
   const [feedback, setFeedback] = useState("");
@@ -56,18 +59,25 @@ export function Coach({
     }
   }
   return (
-    <aside className="panel mt-6 bg-violet-50/60" aria-label="AI coach">
+    <aside
+      className="panel mt-6 bg-violet-50/60"
+      aria-label={es ? "Asesor de IA" : "AI coach"}
+    >
       <h3 className="flex items-center gap-2 font-semibold text-violet-800">
-        <Sparkles size={19} /> AI coach · Private beta
+        <Sparkles size={19} />{" "}
+        {es ? "Asesor de IA · Beta privada" : "AI coach · Private beta"}
       </h3>
       {saved && (
         <div className="mt-4">
           <p className="text-sm font-semibold">
-            Saved to your account · {new Date(saved.date).toLocaleString()}
+            {es ? "Guardado en tu cuenta ·" : "Saved to your account ·"}{" "}
+            {new Date(saved.date).toLocaleString(es ? "es" : "en")}
           </p>
           {(saved.stale || dirty) && (
             <p className="text-sm text-amber-900">
-              Based on earlier answers. Review before using.
+              {es
+                ? "Basado en respuestas anteriores. Revísalo antes de usarlo."
+                : "Based on earlier answers. Review before using."}
             </p>
           )}
           <div className="my-3 whitespace-pre-wrap break-words">
@@ -78,12 +88,16 @@ export function Coach({
       {enabled && (
         <>
           <p className="my-3 text-sm">
-            Send this worksheet’s three saved answers to OpenAI. Leave out
-            sensitive information. Five attempts per day. New feedback replaces
-            the previous response for this worksheet.
+            {es
+              ? "Envía las tres respuestas guardadas a OpenAI. Omite los datos sensibles. Tienes cinco intentos al día. Las recomendaciones nuevas reemplazan las anteriores de esta ficha."
+              : "Send this worksheet’s three saved answers to OpenAI. Leave out sensitive information. Five attempts per day. New feedback replaces the previous response for this worksheet."}
           </p>
           {dirty ? (
-            <p>Save your changes to request AI feedback.</p>
+            <p>
+              {es
+                ? "Guarda los cambios para solicitar recomendaciones de IA."
+                : "Save your changes to request AI feedback."}
+            </p>
           ) : (
             <button
               className="btn"
@@ -92,10 +106,16 @@ export function Coach({
               onClick={review}
             >
               {busy
-                ? "Reviewing your answers…"
+                ? es
+                  ? "Revisando tus respuestas…"
+                  : "Reviewing your answers…"
                 : saved
-                  ? "Refresh AI feedback"
-                  : "Get AI feedback"}
+                  ? es
+                    ? "Actualizar recomendaciones de IA"
+                    : "Refresh AI feedback"
+                  : es
+                    ? "Obtener recomendaciones de IA"
+                    : "Get AI feedback"}
             </button>
           )}
         </>
@@ -104,8 +124,9 @@ export function Coach({
         {feedback && (
           <div className="mt-4 whitespace-pre-wrap break-words">
             <strong>
-              Could not save this response. Copy it before leaving, then reload
-              to check for changes.
+              {es
+                ? "No se pudo guardar esta respuesta. Cópiala antes de salir y recarga la página para ver los cambios."
+                : "Could not save this response. Copy it before leaving, then reload to check for changes."}
             </strong>
             <p>{feedback}</p>
           </div>

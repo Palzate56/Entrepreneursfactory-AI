@@ -1,7 +1,10 @@
+"use client";
+import { useSpanish } from "./language";
 import { useEffect, useState } from "react";
 import { db } from "./projects";
 const support = process.env.NEXT_PUBLIC_ACCOUNT_SUPPORT_EMAIL;
 export function Account({ email }: { email: string }) {
+  const es = useSpanish();
   const [address, setAddress] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -11,7 +14,14 @@ export function Account({ email }: { email: string }) {
     const timer = window.setTimeout(() => setWaiting(false), 60000);
     return () => window.clearTimeout(timer);
   }, [waiting]);
-  if (!db) return <p>Guest mode · Projects are saved in this browser only.</p>;
+  if (!db)
+    return (
+      <p>
+        {es
+          ? "Modo invitado · Los proyectos se guardan solo en este navegador."
+          : "Guest mode · Projects are saved in this browser only."}
+      </p>
+    );
   if (email)
     return (
       <div className="flex items-center gap-4 flex-wrap">
@@ -31,17 +41,19 @@ export function Account({ email }: { email: string }) {
             }
           }}
         >
-          Sign out
+          {es ? "Cerrar sesión" : "Sign out"}
         </button>
         {support && (
           <details>
             <summary className="cursor-pointer">
-              Request account deletion
+              {es
+                ? "Solicitar la eliminación de mi cuenta"
+                : "Request account deletion"}
             </summary>
             <p>
-              Email support from your registered address. After verification,
-              deleting your account also removes all cloud projects. Guest
-              projects remain on this device.
+              {es
+                ? "Escribe a soporte desde tu correo registrado. Tras verificar tu identidad, se eliminarán tu cuenta y tus proyectos en la nube. Los proyectos de invitado permanecerán en este dispositivo."
+                : "Email support from your registered address. After verification, deleting your account also removes all cloud projects. Guest projects remain on this device."}
             </p>
             <a
               className="underline"
@@ -57,11 +69,14 @@ export function Account({ email }: { email: string }) {
   return (
     <details className="panel">
       <summary className="cursor-pointer font-semibold">
-        Sign in or create an account
+        {es
+          ? "Iniciar sesión o crear una cuenta"
+          : "Sign in or create an account"}
       </summary>
       <p>
-        Use your email to access projects across devices. Guest projects stay in
-        this browser until you copy them.
+        {es
+          ? "Usa tu correo para acceder a tus proyectos desde otros dispositivos. Los proyectos de invitado permanecen en este navegador hasta que los copies."
+          : "Use your email to access projects across devices. Guest projects stay in this browser until you copy them."}
       </p>
       <form
         onSubmit={async (e) => {
@@ -120,12 +135,20 @@ export function Account({ email }: { email: string }) {
       >
         {address && (
           <p role="status" className="mb-4">
-            Check {address}. Open the sign-in link in your email. If you
-            received a code instead, enter it below.
+            {es ? "Revisa" : "Check"} {address}.{" "}
+            {es
+              ? "Abre el enlace de acceso en tu correo. Si recibiste un código, introdúcelo aquí."
+              : "Open the sign-in link in your email. If you received a code instead, enter it below."}
           </p>
         )}
         <label>
-          {address ? "Email code (if provided)" : "Email"}
+          {address
+            ? es
+              ? "Código del correo (si lo recibiste)"
+              : "Email code (if provided)"
+            : es
+              ? "Correo electrónico"
+              : "Email"}
           <input
             key={address}
             name="value"
@@ -139,12 +162,20 @@ export function Account({ email }: { email: string }) {
           className="btn disabled:opacity-60"
         >
           {address
-            ? "Verify code"
+            ? es
+              ? "Verificar código"
+              : "Verify code"
             : waiting
-              ? "Please wait before resending"
+              ? es
+                ? "Espera antes de reenviar"
+                : "Please wait before resending"
               : busy
-                ? "Sending…"
-                : "Send sign-in email"}
+                ? es
+                  ? "Enviando…"
+                  : "Sending…"
+                : es
+                  ? "Enviar correo de acceso"
+                  : "Send sign-in email"}
         </button>
         {address && (
           <button
@@ -156,7 +187,7 @@ export function Account({ email }: { email: string }) {
               setError("");
             }}
           >
-            Start over
+            {es ? "Volver a empezar" : "Start over"}
           </button>
         )}
         <p role="alert">{error}</p>

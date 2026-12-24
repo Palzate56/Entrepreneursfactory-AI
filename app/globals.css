@@ -211,7 +211,7 @@ progress {
   width: min(400px, 100%);
 }
 .editor {
-  max-width: 760px;
+  max-width: 960px;
 }
 .editor h2 {
   margin-top: 18px;
@@ -255,7 +255,7 @@ input {
     font-size: 14px;
   }
 }
-@media (max-width: 760px) {
+@media (max-width: 960px) {
   header .wrap {
     height: 68px;
   }
@@ -282,6 +282,7 @@ input {
     display: none;
   }
   nav.show {
+    flex-wrap: wrap;align-items:center;
     display: flex;
     position: absolute;
     top: 100%;
