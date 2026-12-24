@@ -440,3 +440,14 @@ input {
     animation: none;
   }
 }
+.progress-ring, .progress-ring strong {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.progress-ring { flex: none; width: 88px; height: 88px; }
+.progress-ring strong { width: 72px; height: 72px; background: white; font-size: 20px; }
+.milestone { display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:14px; border-bottom:1px solid #ede9fe; padding-bottom:8px; }
+.milestone svg { color:#00816a; flex:none; }
+.milestone:hover { color:#5934cc; }
+textarea[id^="answer-"] {scroll-margin-top: 140px;}

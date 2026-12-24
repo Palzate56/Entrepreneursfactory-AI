@@ -35,6 +35,9 @@ function PlanPages({ notes, include }: { notes: Notes; include: boolean }) {
   return (
     <article className="ef-plan">
       <div className="mast">
+        <span aria-hidden="true" className="monogram">
+          EF
+        </span>
         ENTREPRENEURSFACTORY AI &nbsp; / &nbsp;{" "}
         {es ? "PLAN DE NEGOCIO" : "BUSINESS PLAN"}
       </div>
@@ -49,6 +52,9 @@ function PlanPages({ notes, include }: { notes: Notes; include: boolean }) {
         const feedback = readFeedback(notes, slug);
         return (
           <section key={slug}>
+            <div className="folio">
+              EntrepreneursFactory AI · {name} <b>0{i + 1} / 06</b>
+            </div>
             <h2>
               <span>0{i + 1}</span> {headings[i]}
             </h2>
@@ -89,6 +95,9 @@ function PlanPages({ notes, include }: { notes: Notes; include: boolean }) {
 }
 const styles = `
 .ef-plan{color:#222442;background:white;font:16px/1.6 system-ui,sans-serif;max-width:760px;margin:auto;padding:5%;overflow-wrap:anywhere}
+.ef-plan .monogram{display:inline-block;border:2px solid currentColor;padding:6px;border-radius:9px;margin-right:10px}
+.ef-plan .folio{display:flex;justify-content:space-between;gap:14px;color:#5934cc;font-size:12px;font-weight:600}
+.ef-plan .folio b{white-space:nowrap}
 .ef-plan .mast{border-top:5px solid #673dee;padding-top:20px;color:#5934cc;font-size:12px;letter-spacing:1.5px;font-weight:bold}
 .ef-plan h1{font-size:36px;line-height:1.15;letter-spacing:-1px;margin:24px 0 8px;font-weight:750}
 .ef-plan .meta,.ef-plan em{color:#64647b;font-size:14px}

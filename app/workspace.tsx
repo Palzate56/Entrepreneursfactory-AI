@@ -32,6 +32,7 @@ import {
   AlertCircle,
   Clock,
 } from "lucide-react";
+import { Overview } from "./overview";
 import { tools as englishTools, spanishTools } from "./tools";
 export function Header() {
   const es = useSpanish();
@@ -151,7 +152,7 @@ function Projects({
   email: string;
 }) {
   const es = useSpanish();
-  const tools = es ? spanishTools : englishTools;
+
   const [rows, setRows] = useState<Project[] | null>(null);
   const [id, setId] = useState("");
   const [error, setError] = useState("");
@@ -314,10 +315,6 @@ function Projects({
       </main>
     );
   if (section === "dashboard") {
-    const done = tools.filter(
-      (t) => notes[t.slug]?.filter((x) => x.trim()).length === 3,
-    );
-    const next = tools.find((t) => !done.includes(t));
     return (
       <main className="wrap section">
         <div className="flex justify-between items-center">
@@ -330,22 +327,13 @@ function Projects({
           {es ? "¡Hola" : "Welcome"}
           {notes.settings?.[0] ? ", " + notes.settings[0] : ""}!
         </h2>
-        <p>
-          {notes.settings?.[1] || (es ? "Tu negocio" : "Your business")} ·{" "}
-          {done.length}{" "}
-          {es ? "de 6 fichas completas" : "of 6 worksheets complete"}
-        </p>
+        <p>{notes.settings?.[1] || (es ? "Tu negocio" : "Your business")}</p>
         {manager}
-        <progress
-          value={done.length}
-          max={6}
-          aria-label={es ? "Fichas completas" : "Completed worksheets"}
+        <Overview
+          key={"overview:" + project.id}
+          notes={notes}
+          cloud={!!owner}
         />
-        {next && (
-          <Link className="btn" href={"/" + next.slug}>
-            {es ? "Siguiente ·" : "Next up ·"} {next.title}
-          </Link>
-        )}
         <BusinessPlan key={project.id} notes={notes} />
         <Cards notes={notes} />
       </main>
@@ -517,7 +505,13 @@ function Editor({
             <label key={idx}>
               {field}
               {tool ? (
-                <textarea {...props} rows={3} maxLength={5000} />
+                <textarea
+                  id={"answer-" + idx}
+                  autoFocus={window.location.hash === "#answer-" + idx}
+                  {...props}
+                  rows={3}
+                  maxLength={5000}
+                />
               ) : (
                 <input {...props} maxLength={60} />
               )}
