@@ -1,7 +1,7 @@
 "use client";
 import { useSpanish } from "./language";
 import { useEffect, useState } from "react";
-import { db } from "./projects";
+import { db, privateBeta } from "./projects";
 const support = process.env.NEXT_PUBLIC_ACCOUNT_SUPPORT_EMAIL;
 export function Account({ email }: { email: string }) {
   const es = useSpanish();
@@ -67,16 +67,24 @@ export function Account({ email }: { email: string }) {
       </div>
     );
   return (
-    <details className="panel">
+    <details open={privateBeta} className="panel">
       <summary className="cursor-pointer font-semibold">
-        {es
-          ? "Iniciar sesión o crear una cuenta"
-          : "Sign in or create an account"}
+        {privateBeta
+          ? es
+            ? "Iniciar sesión"
+            : "Sign in"
+          : es
+            ? "Iniciar sesión o crear una cuenta"
+            : "Sign in or create an account"}
       </summary>
       <p>
-        {es
-          ? "Usa tu correo para acceder a tus proyectos desde otros dispositivos. Los proyectos de invitado permanecen en este navegador hasta que los copies."
-          : "Use your email to access projects across devices. Guest projects stay in this browser until you copy them."}
+        {privateBeta
+          ? es
+            ? "Usa el correo de tu cuenta invitada."
+            : "Use the email address of your invited account."
+          : es
+            ? "Usa tu correo para acceder a tus proyectos desde otros dispositivos. Los proyectos de invitado permanecen en este navegador hasta que los copies."
+            : "Use your email to access projects across devices. Guest projects stay in this browser until you copy them."}
       </p>
       <form
         onSubmit={async (e) => {
@@ -100,6 +108,7 @@ export function Account({ email }: { email: string }) {
               const result = await db!.auth.signInWithOtp({
                 email: value,
                 options: {
+                  shouldCreateUser: !privateBeta,
                   emailRedirectTo: new URL("/dashboard", window.location.origin)
                     .href,
                 },

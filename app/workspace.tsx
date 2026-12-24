@@ -7,6 +7,7 @@ import { updateAnswers, feedbackKey, packFeedback } from "./feedback";
 import { useEffect, useState } from "react";
 import {
   db,
+  privateBeta,
   guest,
   deleteProject,
   loadProjects,
@@ -130,7 +131,20 @@ export function Workspace({ section }: { section: string }) {
   if (!user)
     return (
       <main className="wrap section">
-        {es ? "Cargando…" : es ? "Cargando…" : "Loading workspace…"}
+        {es ? "Cargando…" : "Loading workspace…"}
+      </main>
+    );
+  if (privateBeta && !user.id)
+    return (
+      <main className="wrap section editor">
+        <h2>{es ? "Beta privada" : "Private beta"}</h2>
+        {db ? (
+          <Account email="" />
+        ) : (
+          <p role="alert">
+            {es ? "Acceso no disponible." : "Sign-in unavailable."}
+          </p>
+        )}
       </main>
     );
   return (
