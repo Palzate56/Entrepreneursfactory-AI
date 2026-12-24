@@ -35,9 +35,15 @@ Guest saves use localStorage (efai-projects-v2). The original efai-v1 record rem
 3. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY (sb_publishable_ prefix) in .env.local and in any intended hosting environment before building. Never use a service role or secret key here. Restart or rebuild. Missing configuration leaves the app in guest mode.
 4. On Dashboard, sign in with an email link or code. Create a project or explicitly copy a guest project. Copies are independent. Save a worksheet and reload on another signed-in device. Verify a different account cannot access it. Sign out on shared devices. Refresh to see changes from other devices. A stale revision blocks overwrites.
 
+### Business plans and saved coaching
+
+From the dashboard select a project and expand **Business plan · Preview & download**. Guests and signed-in users can download a standalone HTML file or use Print / Save PDF. The plan compiles all six worksheets, marks missing answers and lets you exclude current coaching. Exports run in the browser without an AI request. Downloaded files may contain private information and remain on the device after sign-out or project deletion.
+
+The server stores one timestamped response per worksheet inside project notes under a coach-prefixed key. This uses existing access policies, size limits and revision checks. No new migration is required. Changing saved answers marks previous coaching as outdated and excludes it from the plan. A revision conflict or failed save leaves the response available to copy until you navigate away. Reopening a saved response uses no quota. Feedback generated before this update was never stored and cannot be recovered from the database.
+
 ### Private AI coaching
 
-AI is off by default. Ordinary worksheet saves never call OpenAI. When enabled, invited users can request feedback on one saved worksheet. Only its three questions and answers plus coaching instructions go to OpenAI. Feedback disappears on editing or leaving. The Responses API uses store=false, which does not guarantee zero provider retention. Review provider data handling and inform testers before enabling this feature.
+AI is off by default. Ordinary worksheet saves never call OpenAI. When enabled, invited users can request feedback on one saved worksheet. Only its three questions and answers plus coaching instructions go to OpenAI. The latest successful response per worksheet is saved to the signed-in user's project. A new response replaces the previous one. The Responses API uses store=false, which does not guarantee zero provider retention. Review provider data handling and inform testers before enabling this feature.
 
 1. Run npm test on Node 24. Tests simulate Supabase and OpenAI HTTP responses and use an in-memory PostgreSQL database. They require no secrets or paid requests.
 2. Before a live pilot, confirm the environment is private, reconcile existing migrations by schema and name, back up the database and apply the coach_usage migration once after the project migrations. Verify account isolation with two test accounts. The quota table stores only a user ID, UTC date and count, and cascades on account deletion.

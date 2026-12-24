@@ -8,7 +8,11 @@ registerHooks({
         url: "data:text/javascript,export default {}",
         shortCircuit: true,
       };
-    if (["../../../lib/openai", "../../tools"].includes(specifier))
+    if (
+      ["../../../lib/openai", "../../tools", "../../feedback"].includes(
+        specifier,
+      )
+    )
       return next(specifier + ".ts", context);
     return next(specifier, context);
   },
@@ -48,6 +52,15 @@ globalThis.fetch = async (input, init) => {
         owner_id: user,
       }))
         assert.equal(url.searchParams.get(key), "eq." + value);
+      if (request.method === "PATCH") {
+        const body = await request.json();
+        assert.notEqual(body.revision, revision);
+        assert.deepEqual(body.notes.other, ["private"]);
+        assert.equal(body.notes["coach:" + section][2], "Test coaching");
+        if (mode === "conflict")
+          return Response.json({ message: "private" }, { status: 406 });
+        return Response.json({ revision: body.revision });
+      }
       const answers =
         mode === "large"
           ? ["a".repeat(4000), "b".repeat(4000), "c"]
@@ -107,7 +120,14 @@ async function check(expected, scenario = "") {
     expected,
     scenario + " " + section + " " + res.status,
   );
-  const { message } = await res.json();
+  const { message, revision: next, savedAt } = await res.json();
+  if (expected === 200) {
+    if (scenario === "conflict") assert.equal(next, undefined);
+    else {
+      assert.ok(next);
+      assert.ok(Date.parse(savedAt));
+    }
+  }
   assert.ok(!message.includes("private"));
   if (expected === 200) assert.equal(message, "Test coaching");
 }
@@ -141,6 +161,26 @@ for (const tool of tools) {
   );
 }
 assert.equal(calls, 7);
+await check(200, "conflict");
+const { readFeedback, packFeedback, updateAnswers } =
+  await import("../app/feedback.ts");
+const text = "á🐕".repeat(2500);
+const notes = {
+  "coach:idea-lab": packFeedback(text, new Date().toISOString()),
+  "idea-lab": ["one"],
+};
+assert.equal(readFeedback(notes, "idea-lab").text, text);
+for (const section of ["settings", "idea-lab"])
+  assert.equal(
+    readFeedback(updateAnswers(notes, section, ["one"]), "idea-lab").stale,
+    false,
+  );
+assert.equal(
+  readFeedback(updateAnswers(notes, "idea-lab", ["changed"]), "idea-lab").stale,
+  true,
+);
+assert.equal(readFeedback(notes, "idea-lab").stale, false);
+console.log("Saved coaching, revision conflicts and stale answers passed");
 console.log(
   "AI access, stale revisions, limits, provider failure and all six worksheet prompts passed",
 );

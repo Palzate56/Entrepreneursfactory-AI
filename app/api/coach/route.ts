@@ -1,3 +1,4 @@
+import { feedbackKey, packFeedback } from "../../feedback";
 import { createClient } from "@supabase/supabase-js";
 import { getOpenAI } from "../../../lib/openai";
 import { tools } from "../../tools";
@@ -131,9 +132,35 @@ export async function POST(request: Request) {
       },
       { timeout: 20000, maxRetries: 0 },
     );
-    return result.status === "completed" && result.output_text?.trim()
-      ? reply(200, result.output_text.trim())
-      : unavailable();
+    const message = result.output_text?.trim();
+    if (result.status !== "completed" || !message) return unavailable();
+    const savedAt = new Date().toISOString();
+    const nextRevision = crypto.randomUUID();
+    // Another tab may have saved answers while the model was responding.
+    try {
+      const saved = await client
+        .from("ef_projects")
+        .update({
+          notes: {
+            ...row.data.notes,
+            [feedbackKey(tool.slug)]: packFeedback(message, savedAt),
+          },
+          revision: nextRevision,
+        })
+        .eq("owner_id", user.id)
+        .eq("id", id)
+        .eq("revision", revision)
+        .select("revision")
+        .single();
+      if (!saved.error && saved.data?.revision === nextRevision)
+        return Response.json(
+          { message, savedAt, revision: nextRevision },
+          { headers: { "Cache-Control": "private, no-store" } },
+        );
+    } catch {
+      // Keep the response available to copy even if persistence failed.
+    }
+    return reply(200, message);
   } catch {
     return unavailable();
   }

@@ -1,4 +1,6 @@
 "use client";
+import { BusinessPlan } from "./business-plan";
+import { updateAnswers, feedbackKey, packFeedback } from "./feedback";
 import { useEffect, useState } from "react";
 import {
   db,
@@ -306,6 +308,7 @@ function Projects({
             Next up · {next.title}
           </Link>
         )}
+        <BusinessPlan key={project.id} notes={notes} />
         <Cards notes={notes} />
       </main>
     );
@@ -317,10 +320,26 @@ function Projects({
       notes={notes}
       project={project}
       cloud={!!owner}
+      onFeedback={(message, date, revision) =>
+        setRows((old) =>
+          old!.map((p) =>
+            p.id === project.id && p.revision === project.revision
+              ? {
+                  ...p,
+                  revision,
+                  notes: {
+                    ...p.notes,
+                    [feedbackKey(section)]: packFeedback(message, date),
+                  },
+                }
+              : p,
+          ),
+        )
+      }
       save={async (values) => {
         const row = await write(
           owner,
-          { ...notes, [section]: values },
+          updateAnswers(notes, section, values),
           project,
         );
         setRows((old) => old!.map((p) => (p.id === row.id ? row : p)));
@@ -329,12 +348,14 @@ function Projects({
   );
 }
 function Editor({
+  onFeedback,
   project,
   section,
   notes,
   save,
   cloud,
 }: {
+  onFeedback: (message: string, date: string, revision: string) => void;
   project: Project;
   cloud: boolean;
   save: (v: string[]) => Promise<void>;
@@ -344,6 +365,7 @@ function Editor({
   const tool = tools.find((t) => t.slug === section);
   const fields = tool?.questions || ["Your first name", "Business name"];
   const [status, setStatus] = useState("");
+  const [reviewing, setReviewing] = useState(false);
   const [dirty, setDirty] = useState(false);
   useEffect(() => {
     if (!dirty) return;
@@ -417,7 +439,7 @@ function Editor({
         {fields.map((field, idx) => {
           const props = {
             name: String(idx),
-            disabled: status === "Saving…",
+            disabled: reviewing || status === "Saving…",
             defaultValue: notes[section]?.[idx] || "",
           };
           return (
@@ -432,21 +454,23 @@ function Editor({
           );
         })}
         <div className="flex items-center gap-4 flex-wrap">
-          <button disabled={status === "Saving…"} className="btn">
+          <button disabled={reviewing || status === "Saving…"} className="btn">
             <Save />
             {tool ? "Save worksheet" : "Save settings"}
           </button>
           <span role="status">{status}</span>
         </div>
       </form>
-      {tool &&
-        cloud &&
-        process.env.NEXT_PUBLIC_SHOW_COACH === "true" &&
-        (dirty ? (
-          <p>Save your changes to request AI feedback.</p>
-        ) : (
-          <Coach key={project.revision} section={section} project={project} />
-        ))}
+      {tool && cloud && (
+        <Coach
+          section={section}
+          project={project}
+          dirty={dirty}
+          busy={reviewing}
+          setBusy={setReviewing}
+          onFeedback={onFeedback}
+        />
+      )}
       <p>
         {notes.settings?.[1] || "My business"} · Save before leaving.{" "}
         {cloud
