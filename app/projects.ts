@@ -97,7 +97,8 @@ export async function write(
     const index = rows.findIndex(
       (p) => p.id === current.id && p.revision === current.revision,
     );
-    if (index < 0) throw Error();
+    if (index < 0)
+      throw Object.assign(new Error("Stale project"), { code: "PGRST116" });
     rows[index] = row;
   } else rows.push(row);
   localStorage.setItem(storage, JSON.stringify(rows));

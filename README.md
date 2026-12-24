@@ -26,7 +26,7 @@ For a smoke test, save three answers in Idea Lab, reload, and verify the dashboa
 
 ## Storage and AI
 
-Guest saves use localStorage (efai-projects-v2). The original efai-v1 record remains intact and is read until the first new save. Guest projects are visible to anyone using this browser profile and disappear when site data is cleared. Save before navigation. Switch projects on the dashboard. Settings apply per project.
+Guest saves use localStorage (efai-projects-v2). The original efai-v1 record remains intact and is read until the first new save. Guest projects are visible to anyone using this browser profile and disappear when site data is cleared. Worksheets and settings autosave 1.5 seconds after typing stops. Use Save for immediate submission. Wait for the green confirmation before leaving. The last saved time uses the device clock at the start of the last successful write and is stored per worksheet. Older projects display it after their first new save. A failed save keeps the draft on the page. Retry temporary failures or copy the draft before reloading a conflicting project. Switch projects on the dashboard. Settings apply per project.
 
 ### Optional Supabase accounts
 
@@ -65,3 +65,12 @@ AI is off by default. Ordinary worksheet saves never call OpenAI. When enabled, 
 - Disable anonymous Auth sign-ins. Configure the site URL, exact redirects, SMTP, signup controls and abuse limits. Keep public registration closed until private testing passes. Test with two accounts, two tabs and two devices, including expired links, stale saves and deletes, guest copying, and logout.
 - Set NEXT_PUBLIC_ACCOUNT_SUPPORT_EMAIL to a monitored public mailbox before building. The signed-in dashboard opens an email request. Verify ownership through a fresh challenge to the registered address and confirm intent before an authorized operator deletes the Auth user. Never accept the sender address alone as proof. Confirm cloud rows were removed by cascade. Explain local guest storage and backup retention separately.
 - Publish privacy and retention terms, assign support and incident owners, verify backup coverage and practice a restore in isolation. Monitor login failures, write errors and storage growth without logging tokens or answers. Reconcile deletion requests after restores.
+
+
+### Optional autosave browser test
+
+Use a clean local checkout without credentials, Python Playwright and Chromium. From a POSIX shell run the isolated test server below. In another terminal run `python tests/autosave.py`. The test uses a simulated account, intercepts database traffic and makes no AI requests.
+
+```sh
+NEXT_PUBLIC_SUPABASE_URL=https://test.invalid NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_test NEXT_PUBLIC_SHOW_COACH=true npm run dev -- --hostname 127.0.0.1 --port 3217
+```

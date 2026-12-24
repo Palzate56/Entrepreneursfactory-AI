@@ -1,4 +1,5 @@
 "use client";
+import { useWorksheetSave } from "./use-worksheet-save";
 import { BusinessPlan } from "./business-plan";
 import { updateAnswers, feedbackKey, packFeedback } from "./feedback";
 import { useEffect, useState } from "react";
@@ -24,6 +25,10 @@ import {
   Menu,
   X,
   Save,
+  CheckCircle2,
+  LoaderCircle,
+  AlertCircle,
+  Clock,
 } from "lucide-react";
 import { tools } from "./tools";
 export function Header() {
@@ -315,7 +320,7 @@ function Projects({
   }
   return (
     <Editor
-      key={project.id}
+      key={project.id + ":" + section}
       section={section}
       notes={notes}
       project={project}
@@ -339,7 +344,10 @@ function Projects({
       save={async (values) => {
         const row = await write(
           owner,
-          updateAnswers(notes, section, values),
+          {
+            ...updateAnswers(notes, section, values),
+            ["saved:" + section]: [new Date().toISOString()],
+          },
           project,
         );
         setRows((old) => old!.map((p) => (p.id === row.id ? row : p)));
@@ -364,9 +372,35 @@ function Editor({
 }) {
   const tool = tools.find((t) => t.slug === section);
   const fields = tool?.questions || ["Your first name", "Business name"];
-  const [status, setStatus] = useState("");
   const [reviewing, setReviewing] = useState(false);
-  const [dirty, setDirty] = useState(false);
+  const { phase, dirty, change, draft, submit, setComposing } =
+    useWorksheetSave(
+      fields.map((_, i) => notes[section]?.[i] ?? ""),
+      save,
+      reviewing,
+    );
+  const last = Date.parse(notes["saved:" + section]?.[0] ?? "");
+  const saving = phase === "saving";
+  const failed = phase === "failed" || phase === "conflict";
+  const StatusIcon = saving
+    ? LoaderCircle
+    : failed
+      ? AlertCircle
+      : phase === "saved"
+        ? CheckCircle2
+        : Clock;
+  const message = {
+    idle: "Autosave on",
+    dirty: "Unsaved changes",
+    saving: "Saving…",
+    saved: cloud
+      ? "Saved successfully to your account"
+      : "Saved successfully in this browser",
+    failed:
+      "Save failed. Check your connection or browser storage and try again.",
+    conflict:
+      "Save failed. This project changed or was deleted. Copy your answers before reloading.",
+  }[phase];
   useEffect(() => {
     if (!dirty) return;
     function warn(event: BeforeUnloadEvent) {
@@ -412,35 +446,21 @@ function Editor({
       <p>{tool?.description || "Personalize your dashboard."}</p>
       <form
         className="panel"
-        onChange={() => {
-          setDirty(true);
-          setStatus("Unsaved changes");
-        }}
-        onSubmit={async (event) => {
+        onCompositionStart={() => setComposing(true)}
+        onCompositionEnd={() => setComposing(false)}
+        onSubmit={(event) => {
           event.preventDefault();
-          const data = new FormData(event.currentTarget);
-          setDirty(true);
-          setStatus("Saving…");
-          try {
-            await save(
-              fields.map((_, idx) => String(data.get(String(idx))).trim()),
-            );
-            setDirty(false);
-            setStatus(
-              cloud ? "Saved to your account" : "Saved in this browser",
-            );
-          } catch {
-            setStatus(
-              "Could not save. Copy your answers before reloading to check for newer changes.",
-            );
-          }
+          void submit();
         }}
       >
         {fields.map((field, idx) => {
           const props = {
             name: String(idx),
-            disabled: reviewing || status === "Saving…",
-            defaultValue: notes[section]?.[idx] || "",
+            disabled: reviewing,
+            value: draft[idx],
+            onChange: (
+              event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+            ) => change(idx, event.target.value),
           };
           return (
             <label key={field}>
@@ -453,12 +473,45 @@ function Editor({
             </label>
           );
         })}
-        <div className="flex items-center gap-4 flex-wrap">
-          <button disabled={reviewing || status === "Saving…"} className="btn">
+        <div className="save-controls">
+          <button
+            type="submit"
+            disabled={reviewing || saving || phase === "conflict"}
+            className="btn"
+          >
             <Save />
-            {tool ? "Save worksheet" : "Save settings"}
+            {saving
+              ? "Saving…"
+              : phase === "failed"
+                ? "Try again"
+                : tool
+                  ? "Save worksheet"
+                  : "Save settings"}
           </button>
-          <span role="status">{status}</span>
+          <div
+            className="save-status"
+            data-phase={phase}
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            <StatusIcon
+              size={19}
+              aria-hidden="true"
+              className={saving ? "animate-spin" : ""}
+            />
+            <div>
+              <strong>{message}</strong>
+              {Number.isFinite(last) && (
+                <small>
+                  Last saved ·{" "}
+                  <time dateTime={new Date(last).toISOString()}>
+                    {new Date(last).toLocaleString()}
+                  </time>
+                </small>
+              )}
+            </div>
+          </div>
         </div>
       </form>
       {tool && cloud && (
@@ -472,7 +525,8 @@ function Editor({
         />
       )}
       <p>
-        {notes.settings?.[1] || "My business"} · Save before leaving.{" "}
+        {notes.settings?.[1] || "My business"} · Autosaves after you pause
+        typing.{" "}
         {cloud
           ? "Saves to your account."
           : "Your work stays in this browser only."}

@@ -376,3 +376,66 @@ input {
     margin: 0;
   }
 }
+
+.save-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.save-controls .btn:hover {
+  transform: none;
+}
+.save-controls .btn:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+.save-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 250px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-size: 14px;
+  background: #f5f3ff;
+  color: #5536ab;
+}
+.save-status svg {
+  flex: none;
+}
+.save-status small {
+  display: block;
+  font-size: 13px;
+  margin-top: 2px;
+}
+.save-status[data-phase="dirty"] {
+  color: #824600;
+  background: #fff6d9;
+}
+.save-status[data-phase="saving"] {
+  color: #184aa0;
+  background: #eaf2ff;
+}
+.save-status[data-phase="saved"] {
+  color: #086247;
+  background: #e0faef;
+  animation: save-confirm 0.45s ease-out;
+}
+.save-status:is([data-phase="failed"], [data-phase="conflict"]) {
+  color: #a21c2d;
+  background: #fff0f1;
+}
+@keyframes save-confirm {
+  from {
+    box-shadow: 0 0 0 3px #38bb8955;
+  }
+  to {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .save-status[data-phase="saved"] {
+    animation: none;
+  }
+}
